@@ -1,0 +1,4 @@
+# Additional requirements for PDF checkbox extraction functionality
+PyMuPDF>=1.26.0
+pandas>=1.2.0
+reportlab>=4.0.0  # Optional: for creating test PDFs

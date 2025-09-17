@@ -37,7 +37,7 @@ TARGET_PHRASES = [
 
 # Common checkbox symbols and patterns
 CHECKBOX_PATTERNS = {
-    'checked': ['☑', '✓', '✔', '☒', '[X]', '[x]', '(X)', '(x)', '■', 'I', '\u2713', '\u2611'],
+    'checked': ['☑', '✓', '✔', '☒', '[X]', '[x]', '(X)', '(x)', '■', '\u2713', '\u2611', 'I'],
     'unchecked': ['☐', '□', '[ ]', '( )', '○', '◯', '\u2610', '\x13'],
     'mixed': ['☒', '✗', '✘']  # These could indicate checked but with negation
 }
@@ -62,40 +62,34 @@ def find_checkbox_status_in_text(text: str, phrase: str, context_window: int = 2
     if not matches:
         return 'not_found', f"Phrase '{phrase}' not found in document"
     
-    # For each match, look backwards for checkbox symbols
+    # For each match, find the specific line containing the phrase
     for match in matches:
         start_pos = max(0, match.start() - context_window)
-        end_pos = min(len(text), match.end() + 50)  # Small buffer after phrase
+        end_pos = min(len(text), match.end() + 50)
         context = text[start_pos:end_pos]
         
-        # Look for checkbox patterns in the context before the phrase
-        # Focus on the immediate line/area before the phrase
-        before_phrase = text[start_pos:match.start()]
+        # Find the line containing the phrase
+        lines = text.split('\n')
+        phrase_line = None
         
-        # Look for patterns that suggest a line starts with a checkbox symbol
-        lines_before = before_phrase.split('\n')
-        if lines_before:
-            # Check the last few lines before the phrase
-            recent_lines = lines_before[-3:]  # Look at last 3 lines
-            for line in recent_lines:
-                line = line.strip()
-                # Check if line starts with or contains checkbox symbols
-                for symbol in CHECKBOX_PATTERNS['checked']:
-                    if line.startswith(symbol) or (symbol in line and len(symbol) > 1):  # For patterns like [X]
-                        return 'checked', context.strip()
-                        
-                for symbol in CHECKBOX_PATTERNS['unchecked']:
-                    if line.startswith(symbol) or (symbol in line and len(symbol) > 1):  # For patterns like [ ]
-                        return 'unchecked', context.strip()
+        for line in lines:
+            if phrase.lower() in line.lower():
+                phrase_line = line.strip()
+                break
         
-        # Fallback: check for any checkbox symbols in the before_phrase text
-        for symbol in CHECKBOX_PATTERNS['checked']:
-            if symbol in before_phrase:
-                return 'checked', context.strip()
-                
-        for symbol in CHECKBOX_PATTERNS['unchecked']:
-            if symbol in before_phrase:
-                return 'unchecked', context.strip()
+        if phrase_line:
+            # Check what the line starts with
+            first_char = phrase_line[0] if phrase_line else ''
+            
+            # Check for checked symbols
+            for symbol in CHECKBOX_PATTERNS['checked']:
+                if phrase_line.startswith(symbol) or (len(symbol) > 1 and symbol in phrase_line[:5]):
+                    return 'checked', context.strip()
+            
+            # Check for unchecked symbols  
+            for symbol in CHECKBOX_PATTERNS['unchecked']:
+                if phrase_line.startswith(symbol) or (len(symbol) > 1 and symbol in phrase_line[:5]):
+                    return 'unchecked', context.strip()
     
     # If phrase found but no checkbox detected
     return 'no_checkbox_found', matches[0].group() + " (context: " + text[max(0, matches[0].start()-50):matches[0].end()+50] + ")"
